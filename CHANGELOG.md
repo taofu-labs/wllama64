@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.3.0] - 2026-11-20
+
+### Changed
+
+- Sync upstream Wllama 3.13.0 at [`6647c1ea`](https://github.com/ngxson/wllama/commit/6647c1ea3837b2f0205a300c3bf5ff644aaa06bf) (llama.cpp `7d7f028`). Brings speech (`createSpeech()`), transcription (`createTranscription()`), realtime audio sessions, image and batch embeddings, `embd_normalize`, and a wasm/JS version check (`skipVersionCheck` to downgrade it to a warning).
+- Cross-Origin Storage follows the renamed `navigator.crossOriginStorage.getFileHandle()` API and shares cached files with all origins.
+- `wllama64/wasm-from-cdn` entry point for loading the wasm files from jsDelivr.
+- Repository moved to [taofu-labs/wllama64](https://github.com/taofu-labs/wllama64). Workflows run on the self-hosted `org-public` runners; the `RUNNER` repository variable overrides the label. npm OIDC publishing and the PR watcher stay on hosted runners.
+
+### Fixed
+
+- iOS and iPadOS (#14): cap the wasm memory maximum at 1 GiB. A reservation near the address space limit left Safari no memory to read the cached model (`NotReadableError`).
+- A model with a missing shard counts as not cached instead of throwing.
+- Downloads served with `Content-Encoding` are no longer rejected as incomplete; `Content-Length` counts the encoded bytes.
+- Audio input with 4 or more threads could hang: mtmd now shares the ggml threadpool instead of starting threads the pthread pool does not have. Backport of upstream [#332](https://github.com/ngxson/wllama/pull/332); the pthread pool also covers the extra mtmd pool of the upstream compat build and of `n_threads` > `n_threads_batch`.
+- Safari 27 accepted a Memory64 descriptor it cannot compile, so the Memory64 build was picked; detection now also validates a memory64 module. A load no longer hangs when the abort reason is an `Error`. Backport of upstream [#333](https://github.com/ngxson/wllama/pull/333).
+
 ## [1.2.0] - 2026-10-27
 
 ### Added

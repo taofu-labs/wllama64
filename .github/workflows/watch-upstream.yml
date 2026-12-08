@@ -26,7 +26,7 @@ concurrency:
 jobs:
   prepare:
     name: Prepare upstream sync
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'org-public' }}
     timeout-minutes: 20
     permissions:
       contents: write
@@ -46,6 +46,8 @@ jobs:
           persist-credentials: false
           ref: main
           submodules: false
+
+      - uses: ./.github/actions/runner-tools
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -81,6 +83,8 @@ jobs:
 
           exec 3>>"$GITHUB_OUTPUT"
           echo 'changed=false' >&3
+          # self-hosted runners can keep the checkout of a previous run
+          git remote remove upstream 2>/dev/null || true
           git remote add upstream "https://github.com/${UPSTREAM_REPOSITORY}.git"
           git fetch --force --prune upstream '+refs/tags/*:refs/tags/upstream/*'
 
@@ -228,7 +232,6 @@ jobs:
             scripts/prepare_upstream_release.test.mjs
             src/glue/messages.ts
             src/wasm-from-cdn.ts
-            src/wasm/source-map.ts
             src/wasm/wllama.js
             src/wasm/wllama.wasm
             src/workers-code/generated.ts
@@ -289,7 +292,7 @@ jobs:
     name: Rebuild generated artifacts
     needs: prepare
     if: needs.prepare.outputs.changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'org-public' }}
     timeout-minutes: 90
     permissions:
       contents: read
@@ -304,6 +307,8 @@ jobs:
           persist-credentials: false
           ref: ${{ needs.prepare.outputs.branch }}
           submodules: recursive
+
+      - uses: ./.github/actions/runner-tools
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -355,7 +360,6 @@ jobs:
             package-lock.json
             src/glue/messages.ts
             src/wasm-from-cdn.ts
-            src/wasm/source-map.ts
             src/wasm/wllama.js
             src/wasm/wllama.wasm
             src/workers-code/generated.ts
@@ -366,6 +370,7 @@ jobs:
       - prepare
       - generate
     if: needs.prepare.outputs.changed == 'true' && needs.generate.result == 'success'
+    # waits for checks that may need vars.RUNNER, so it must not hold a self-hosted slot
     runs-on: ubuntu-latest
     timeout-minutes: 200
     permissions:
@@ -403,7 +408,6 @@ jobs:
             package-lock.json
             src/glue/messages.ts
             src/wasm-from-cdn.ts
-            src/wasm/source-map.ts
             src/wasm/wllama.js
             src/wasm/wllama.wasm
             src/workers-code/generated.ts
@@ -413,7 +417,7 @@ jobs:
           done
 
           unexpected=$(git status --short | cut -c4- | grep -Ev \
-            '^(compat/wasm/wllama\.js|examples/main/package-lock\.json|package-lock\.json|src/glue/messages\.ts|src/wasm-from-cdn\.ts|src/wasm/source-map\.ts|src/wasm/wllama\.(js|wasm)|src/workers-code/generated\.ts)$' || true)
+            '^(compat/wasm/wllama\.js|examples/main/package-lock\.json|package-lock\.json|src/glue/messages\.ts|src/wasm-from-cdn\.ts|src/wasm/wllama\.(js|wasm)|src/workers-code/generated\.ts)$' || true)
           if [[ -n "$unexpected" ]]; then
             echo "Artifact introduced unexpected paths:" >&2
             echo "$unexpected" >&2
@@ -495,6 +499,7 @@ jobs:
           needs.generate.result == 'failure' ||
           needs.finalize.result == 'failure')
       }}
+    # must report even when the self-hosted runner fails
     runs-on: ubuntu-latest
     permissions:
       issues: write

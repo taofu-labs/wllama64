@@ -34,7 +34,7 @@ jobs:
   inspect:
     name: Inspect release
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'org-public' }}
     timeout-minutes: 10
     outputs:
       dist_tag: ${{ steps.metadata.outputs.dist_tag }}
@@ -97,6 +97,8 @@ jobs:
 
           upstream_version=$(node -p "require('./package.json').wllama64.upstreamVersion")
           expected_commit=$(node -p "require('./package.json').wllama64.upstreamCommit")
+          # self-hosted runners can keep the checkout of a previous run
+          git remote remove upstream 2>/dev/null || true
           git remote add upstream https://github.com/ngxson/wllama.git
           git fetch --force upstream \
             "refs/tags/$upstream_version:refs/tags/verified-upstream-$upstream_version"
@@ -296,7 +298,7 @@ jobs:
     name: Build and test release artifact
     needs: inspect
     if: needs.inspect.outputs.should_publish == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'org-public' }}
     timeout-minutes: 180
     permissions:
       contents: read
@@ -313,6 +315,8 @@ jobs:
           persist-credentials: false
           ref: ${{ github.sha }}
           submodules: recursive
+
+      - uses: ./.github/actions/runner-tools
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -544,7 +548,7 @@ jobs:
           (needs.inspect.outputs.should_publish == 'false' &&
             needs.publish.result == 'skipped'))
       }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'org-public' }}
     timeout-minutes: 10
     permissions:
       contents: write
@@ -555,6 +559,8 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
+
+      - uses: ./.github/actions/runner-tools
 
       - name: Create or verify release
         env:
@@ -607,7 +613,7 @@ jobs:
       - inspect
       - release
     if: always() && needs.release.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'org-public' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -666,6 +672,7 @@ jobs:
           needs.release.result == 'failure' ||
           needs.verify-published.result == 'failure')
       }}
+    # must report even when the self-hosted runner fails
     runs-on: ubuntu-latest
     permissions:
       issues: write

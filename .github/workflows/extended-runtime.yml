@@ -18,7 +18,7 @@ on:
       runner:
         description: Linux runner label (use a configured high-memory runner for 8g/12g)
         type: string
-        default: ubuntu-latest
+        default: ''
       gpu_runner:
         description: Configured Linux GPU runner label (empty uses WEBGPU_RUNNER, or skips GPU validation)
         type: string
@@ -39,7 +39,7 @@ concurrency:
 jobs:
   large-model:
     name: Real >4 GiB inference (${{ matrix.threads }} threads)
-    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.runner || vars.RUNNER || 'org-public' }}
     timeout-minutes: 180
     strategy:
       fail-fast: false
