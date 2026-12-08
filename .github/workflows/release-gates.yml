@@ -16,7 +16,7 @@ concurrency:
 jobs:
   release-gates:
     name: Release gates
-    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.RUNNER || 'org-public' }}
     timeout-minutes: 180
     env:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright

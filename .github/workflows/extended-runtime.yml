@@ -39,7 +39,7 @@ concurrency:
 jobs:
   large-model:
     name: Real >4 GiB inference (${{ matrix.threads }} threads)
-    runs-on: ${{ inputs.runner || vars.RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.runner || vars.RUNNER || 'org-public' }}
     timeout-minutes: 180
     strategy:
       fail-fast: false
