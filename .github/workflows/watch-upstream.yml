@@ -24,9 +24,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Self-hosted when healthy, GitHub-hosted otherwise
+  runner:
+    uses: actuallymentor/runner-select/.github/workflows/select.yml@v1
+    permissions: {}
+
   prepare:
     name: Prepare upstream sync
-    runs-on: ${{ vars.RUNNER || 'org-public' }}
+    needs: runner
+    runs-on: ${{ fromJSON(needs.runner.outputs.runs-on || '"ubuntu-latest"') }}
     timeout-minutes: 20
     permissions:
       contents: write
@@ -290,9 +296,9 @@ jobs:
 
   generate:
     name: Rebuild generated artifacts
-    needs: prepare
+    needs: [runner, prepare]
     if: needs.prepare.outputs.changed == 'true'
-    runs-on: ${{ vars.RUNNER || 'org-public' }}
+    runs-on: ${{ fromJSON(needs.runner.outputs.runs-on || '"ubuntu-latest"') }}
     timeout-minutes: 90
     permissions:
       contents: read
