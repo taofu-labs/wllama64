@@ -15,8 +15,14 @@ permissions:
   contents: read
 
 jobs:
+  # Self-hosted when healthy, GitHub-hosted otherwise
+  runner:
+    uses: actuallymentor/runner-select/.github/workflows/select.yml@v1
+    permissions: {}
+
   verify:
-    runs-on: ${{ vars.RUNNER || 'org-public' }}
+    needs: runner
+    runs-on: ${{ fromJSON(needs.runner.outputs.runs-on || '"ubuntu-latest"') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
