@@ -302,9 +302,10 @@ jobs:
 
   build:
     name: Build and test release artifact
-    needs: inspect
+    needs: [runner, inspect]
     if: needs.inspect.outputs.should_publish == 'true'
-    runs-on: ${{ vars.RUNNER || 'org-public' }}
+    # Self-hosted for RAM even when runners are down; untrusted runs go hosted
+    runs-on: ${{ needs.runner.outputs.untrusted == 'true' && 'ubuntu-latest' || vars.RUNNER || 'org-public' }}
     timeout-minutes: 180
     permissions:
       contents: read
