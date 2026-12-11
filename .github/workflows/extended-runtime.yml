@@ -37,9 +37,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Trust check only: these jobs stay self-hosted (RAM) even when runners are down,
+  # but runs by anyone not on the host allowlist go GitHub-hosted
+  runner:
+    uses: actuallymentor/runner-select/.github/workflows/select.yml@v1
+    permissions: {}
+
   large-model:
     name: Real >4 GiB inference (${{ matrix.threads }} threads)
-    runs-on: ${{ inputs.runner || vars.RUNNER || 'org-public' }}
+    needs: runner
+    runs-on: ${{ needs.runner.outputs.untrusted == 'true' && 'ubuntu-latest' || inputs.runner || vars.RUNNER || 'org-public' }}
     timeout-minutes: 180
     strategy:
       fail-fast: false
@@ -79,7 +86,9 @@ jobs:
 
   webgpu:
     name: Real WebGPU inference
-    if: ${{ inputs.gpu_runner != '' || vars.WEBGPU_RUNNER != '' }}
+    # Hosted runners have no GPU: untrusted runs skip GPU validation
+    needs: runner
+    if: ${{ needs.runner.outputs.untrusted != 'true' && (inputs.gpu_runner != '' || vars.WEBGPU_RUNNER != '') }}
     runs-on: ${{ inputs.gpu_runner || vars.WEBGPU_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     env:
