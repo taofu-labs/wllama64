@@ -24,15 +24,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Self-hosted when healthy, GitHub-hosted otherwise
-  runner:
-    uses: actuallymentor/runner-select/.github/workflows/select.yml@v1
-    permissions: {}
-
+  # GitHub-hosted on purpose: this merges and builds third-party upstream code, which never runs on
+  # our self-hosted runners (same rule as Dependabot)
   prepare:
     name: Prepare upstream sync
-    needs: runner
-    runs-on: ${{ fromJSON(needs.runner.outputs.runs-on || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: write
@@ -296,9 +292,9 @@ jobs:
 
   generate:
     name: Rebuild generated artifacts
-    needs: [runner, prepare]
+    needs: prepare
     if: needs.prepare.outputs.changed == 'true'
-    runs-on: ${{ fromJSON(needs.runner.outputs.runs-on || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest   # third-party code: GitHub-hosted (see prepare)
     timeout-minutes: 90
     permissions:
       contents: read
